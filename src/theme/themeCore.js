@@ -26,6 +26,9 @@ export const LEGACY_THEME = {
     type: 'image',
     gradient: 'linear-gradient(135deg, #111111 0%, #2a2c31 100%)',
     image: null,
+    videoUrl: null,
+    videoBlobUrl: null,
+    animatedGradient: null,
   },
   layout: {
     density: 'comfortable',
@@ -33,12 +36,15 @@ export const LEGACY_THEME = {
     compactMode: false,
     cardRadius: 10,
     cardPadding: 14,
+    boardWidth: 220,
+    fontFamily: 'inter',
   },
   cards: {
     preset: 'glass',
     showDescriptions: false,
     shortenLongTitles: true,
     hideExtraBookmarks: false,
+    borderStyle: 'thin', // 'none' | 'thin' | 'medium' | 'glow'
   },
   effects: {
     boardOpacity: 85,
@@ -50,10 +56,158 @@ export const LEGACY_THEME = {
     reducedMotion: false,
     strongFocus: false,
   },
+  customCss: '',
 };
 
 export const THEME_PRESETS = [
   LEGACY_THEME,
+
+  // ─── Nebula (Dark purple gradient) ───────────────────
+  {
+    ...LEGACY_THEME,
+    id: 'nebula',
+    name: 'Nebula',
+    mode: 'dark',
+    colors: {
+      ...LEGACY_THEME.colors,
+      primary: '#a855f7',
+      background: '#0d0a1a',
+      surface: '#1a1030',
+      surfaceElevated: '#231540',
+      textPrimary: '#f0e8ff',
+      textSecondary: '#a78bca',
+      border: '#3b2060',
+      focus: '#a855f7',
+    },
+    background: {
+      type: 'gradient',
+      gradient: 'linear-gradient(135deg, #0d0a1a 0%, #1a0a2e 40%, #0f172a 100%)',
+      image: null,
+      videoUrl: null,
+      videoBlobUrl: null,
+      animatedGradient: 'aurora',
+    },
+    effects: { boardOpacity: 78, boardBlur: 28, motion: 'medium' },
+    layout: { ...LEGACY_THEME.layout, cardRadius: 12, boardWidth: 230, fontFamily: 'space-grotesk' },
+  },
+
+  // ─── Arctic (Clean light blue-white) ─────────────────
+  {
+    ...LEGACY_THEME,
+    id: 'arctic',
+    name: 'Arctic',
+    mode: 'light',
+    colors: {
+      ...LEGACY_THEME.colors,
+      primary: '#0ea5e9',
+      background: '#f0f9ff',
+      surface: '#ffffff',
+      surfaceElevated: '#e0f2fe',
+      textPrimary: '#0c1a2e',
+      textSecondary: '#4a7a9b',
+      border: '#bae6fd',
+      focus: '#0ea5e9',
+    },
+    background: {
+      type: 'gradient',
+      gradient: 'linear-gradient(160deg, #f0f9ff 0%, #e0f2fe 50%, #bae6fd 100%)',
+      image: null,
+      videoUrl: null,
+      videoBlobUrl: null,
+      animatedGradient: null,
+    },
+    effects: { boardOpacity: 92, boardBlur: 8, motion: 'low' },
+    layout: { ...LEGACY_THEME.layout, cardRadius: 12, boardWidth: 240, fontFamily: 'outfit' },
+  },
+
+  // ─── Rose Gold (Warm romantic) ────────────────────────
+  {
+    ...LEGACY_THEME,
+    id: 'rose-gold',
+    name: 'Rose Gold',
+    mode: 'light',
+    colors: {
+      ...LEGACY_THEME.colors,
+      primary: '#f43f5e',
+      background: '#fff1f2',
+      surface: '#ffe4e6',
+      surfaceElevated: '#fecdd3',
+      textPrimary: '#2c0a14',
+      textSecondary: '#a04057',
+      border: '#fda4af',
+      focus: '#f43f5e',
+    },
+    background: {
+      type: 'gradient',
+      gradient: 'linear-gradient(135deg, #fff1f2 0%, #fce7f3 50%, #ede9fe 100%)',
+      image: null,
+      videoUrl: null,
+      videoBlobUrl: null,
+      animatedGradient: 'sunset',
+    },
+    effects: { boardOpacity: 88, boardBlur: 14, motion: 'medium' },
+    layout: { ...LEGACY_THEME.layout, cardRadius: 14, boardWidth: 225, fontFamily: 'outfit' },
+  },
+
+  // ─── Matrix (Pure dark terminal) ─────────────────────
+  {
+    ...LEGACY_THEME,
+    id: 'matrix',
+    name: 'Matrix',
+    mode: 'dark',
+    colors: {
+      ...LEGACY_THEME.colors,
+      primary: '#00ff41',
+      background: '#000000',
+      surface: '#001a00',
+      surfaceElevated: '#003300',
+      textPrimary: '#00ff41',
+      textSecondary: '#00aa2b',
+      border: '#004400',
+      focus: '#00ff41',
+    },
+    background: {
+      type: 'gradient',
+      gradient: 'linear-gradient(180deg, #000000 0%, #001100 100%)',
+      image: null,
+      videoUrl: null,
+      videoBlobUrl: null,
+      animatedGradient: null,
+    },
+    effects: { boardOpacity: 85, boardBlur: 0, motion: 'low' },
+    layout: { ...LEGACY_THEME.layout, cardRadius: 4, boardWidth: 220, fontFamily: 'inter' },
+  },
+
+  // ─── Sunset (Warm gradient) ───────────────────────────
+  {
+    ...LEGACY_THEME,
+    id: 'sunset',
+    name: 'Sunset',
+    mode: 'dark',
+    colors: {
+      ...LEGACY_THEME.colors,
+      primary: '#f97316',
+      background: '#1a0a00',
+      surface: '#2d1200',
+      surfaceElevated: '#3d1a00',
+      textPrimary: '#fff7ed',
+      textSecondary: '#fbbf80',
+      border: '#7c3512',
+      focus: '#f97316',
+    },
+    background: {
+      type: 'gradient',
+      gradient: 'linear-gradient(135deg, #1a0505 0%, #3b0d00 30%, #1a0a2e 100%)',
+      image: null,
+      videoUrl: null,
+      videoBlobUrl: null,
+      animatedGradient: 'sunset',
+    },
+    effects: { boardOpacity: 80, boardBlur: 18, motion: 'medium' },
+    layout: { ...LEGACY_THEME.layout, cardRadius: 10, boardWidth: 230, fontFamily: 'space-grotesk' },
+  },
+
+  // ─── Mono Dot (existing) ──────────────────────────────
   {
     ...LEGACY_THEME,
     id: 'mono-dot',
@@ -74,9 +228,15 @@ export const THEME_PRESETS = [
       type: 'pattern',
       gradient: 'radial-gradient(circle at 1px 1px, rgba(15,23,42,.18) 1px, transparent 0)',
       image: null,
+      videoUrl: null,
+      videoBlobUrl: null,
+      animatedGradient: null,
     },
     effects: { boardOpacity: 94, boardBlur: 0, motion: 'low' },
+    layout: { ...LEGACY_THEME.layout, fontFamily: 'inter' },
   },
+
+  // ─── Pure Minimal (existing) ──────────────────────────
   {
     ...LEGACY_THEME,
     id: 'pure-minimal',
@@ -93,9 +253,19 @@ export const THEME_PRESETS = [
       border: '#d9e0eb',
       focus: '#2563eb',
     },
-    background: { type: 'solid', gradient: 'linear-gradient(180deg, #f7f8fb 0%, #eef2ff 100%)', image: null },
+    background: {
+      type: 'solid',
+      gradient: 'linear-gradient(180deg, #f7f8fb 0%, #eef2ff 100%)',
+      image: null,
+      videoUrl: null,
+      videoBlobUrl: null,
+      animatedGradient: null,
+    },
     effects: { boardOpacity: 96, boardBlur: 0, motion: 'low' },
+    layout: { ...LEGACY_THEME.layout, fontFamily: 'outfit' },
   },
+
+  // ─── AMOLED Night (existing) ──────────────────────────
   {
     ...LEGACY_THEME,
     id: 'amoled-night',
@@ -112,9 +282,19 @@ export const THEME_PRESETS = [
       border: '#27272a',
       focus: '#22c55e',
     },
-    background: { type: 'solid', gradient: 'linear-gradient(180deg, #000000 0%, #09090b 100%)', image: null },
+    background: {
+      type: 'solid',
+      gradient: 'linear-gradient(180deg, #000000 0%, #09090b 100%)',
+      image: null,
+      videoUrl: null,
+      videoBlobUrl: null,
+      animatedGradient: null,
+    },
     effects: { boardOpacity: 92, boardBlur: 0, motion: 'low' },
+    layout: { ...LEGACY_THEME.layout, fontFamily: 'inter' },
   },
+
+  // ─── Executive (existing) ─────────────────────────────
   {
     ...LEGACY_THEME,
     id: 'executive',
@@ -131,9 +311,19 @@ export const THEME_PRESETS = [
       border: '#3b4652',
       focus: '#2dd4bf',
     },
-    background: { type: 'gradient', gradient: 'linear-gradient(135deg, #101418 0%, #1d242b 55%, #0f766e 100%)', image: null },
+    background: {
+      type: 'gradient',
+      gradient: 'linear-gradient(135deg, #101418 0%, #1d242b 55%, #0f766e 100%)',
+      image: null,
+      videoUrl: null,
+      videoBlobUrl: null,
+      animatedGradient: null,
+    },
     effects: { boardOpacity: 90, boardBlur: 10, motion: 'medium' },
+    layout: { ...LEGACY_THEME.layout, fontFamily: 'space-grotesk' },
   },
+
+  // ─── Soft Pastel (existing) ───────────────────────────
   {
     ...LEGACY_THEME,
     id: 'soft-pastel',
@@ -150,8 +340,16 @@ export const THEME_PRESETS = [
       border: '#f9c8d5',
       focus: '#db2777',
     },
-    background: { type: 'gradient', gradient: 'linear-gradient(135deg, #fff7ed 0%, #fdf2f8 45%, #e0f2fe 100%)', image: null },
+    background: {
+      type: 'gradient',
+      gradient: 'linear-gradient(135deg, #fff7ed 0%, #fdf2f8 45%, #e0f2fe 100%)',
+      image: null,
+      videoUrl: null,
+      videoBlobUrl: null,
+      animatedGradient: null,
+    },
     effects: { boardOpacity: 90, boardBlur: 8, motion: 'medium' },
+    layout: { ...LEGACY_THEME.layout, fontFamily: 'outfit' },
   },
 ];
 
@@ -178,6 +376,7 @@ export function migrateTheme(theme) {
     cards: { ...base.cards, ...(theme.cards || {}) },
     effects: { ...base.effects, ...(theme.effects || {}) },
     accessibility: { ...base.accessibility, ...(theme.accessibility || {}) },
+    customCss: theme.customCss ?? base.customCss ?? '',
   };
 }
 
@@ -192,7 +391,7 @@ export function validateTheme(theme) {
   if (!['light', 'dark', 'system'].includes(next.mode)) {
     return { ok: false, error: 'Theme mode is invalid.' };
   }
-  if (!['solid', 'gradient', 'pattern', 'image'].includes(next.background.type)) {
+  if (!['solid', 'gradient', 'pattern', 'image', 'video', 'animated'].includes(next.background.type)) {
     return { ok: false, error: 'Background type is invalid.' };
   }
   if (!['off', 'low', 'medium', 'high'].includes(next.effects.motion)) {
@@ -259,6 +458,16 @@ export function getContrastRatio(foreground, background) {
   return Number(((light + 0.05) / (dark + 0.05)).toFixed(2));
 }
 
+/** Hex color → { r, g, b } 0–255 */
+export function hexToRgbObj(hex) {
+  const h = hex.replace('#', '');
+  return {
+    r: parseInt(h.slice(0, 2), 16),
+    g: parseInt(h.slice(2, 4), 16),
+    b: parseInt(h.slice(4, 6), 16),
+  };
+}
+
 function relativeLuminance(hex) {
   const rgb = [1, 3, 5].map(index => parseInt(hex.slice(index, index + 2), 16) / 255);
   const [r, g, b] = rgb.map(value => (value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4));
@@ -270,3 +479,20 @@ function clampNumber(value, min, max, fallback) {
   if (!Number.isFinite(number)) return fallback;
   return Math.min(max, Math.max(min, number));
 }
+
+/** Font class mapping for CSS */
+export const FONT_FAMILY_MAP = {
+  'inter': 'font-inter',
+  'space-grotesk': 'font-space-grotesk',
+  'outfit': 'font-outfit',
+  'system': 'font-system',
+};
+
+/** Animated gradient CSS class mapping */
+export const ANIMATED_GRADIENT_MAP = {
+  'aurora':   'bg-animated-aurora',
+  'sunset':   'bg-animated-sunset',
+  'ocean':    'bg-animated-ocean',
+  'forest':   'bg-animated-forest',
+  'midnight': 'bg-animated-midnight',
+};

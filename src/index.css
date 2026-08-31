@@ -1,5 +1,66 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&family=Outfit:wght@300;400;500;600;700;800&family=Fira+Code:wght@400;500&display=swap');
 @import "tailwindcss";
 
+
+/* ────────────────────────────────────────────────────
+   ROOT DESIGN TOKENS
+──────────────────────────────────────────────────── */
+:root {
+  --font-ui: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'Fira Code', ui-monospace, monospace;
+
+  /* Spacing scale */
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 12px;
+  --space-lg: 16px;
+  --space-xl: 24px;
+  --space-2xl: 32px;
+
+  /* Border radius */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+  --radius-pill: 9999px;
+
+  /* Shadows */
+  --shadow-sm: 0 1px 3px rgba(0,0,0,.10), 0 1px 2px rgba(0,0,0,.06);
+  --shadow-md: 0 4px 16px rgba(0,0,0,.12), 0 2px 6px rgba(0,0,0,.06);
+  --shadow-lg: 0 8px 32px rgba(0,0,0,.16), 0 4px 12px rgba(0,0,0,.08);
+  --shadow-xl: 0 20px 60px rgba(0,0,0,.24), 0 8px 24px rgba(0,0,0,.10);
+  --shadow-glow: 0 0 20px rgba(var(--glow-rgb, 138,43,52), .35);
+
+  /* Transition */
+  --ease-bounce: cubic-bezier(.34, 1.56, .64, 1);
+  --ease-smooth: cubic-bezier(.4, 0, .2, 1);
+  --ease-out: cubic-bezier(0, 0, .2, 1);
+  --duration-fast: 120ms;
+  --duration-base: 200ms;
+  --duration-slow: 350ms;
+  --duration-modal: 280ms;
+
+  /* Glass effect defaults */
+  --glass-blur: 20px;
+  --glass-saturate: 160%;
+}
+
+/* ────────────────────────────────────────────────────
+   TAILWIND THEME TOKENS
+──────────────────────────────────────────────────── */
+@theme {
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --color-primary: #00cc76;
+  --color-primary-foreground: #ffffff;
+  --color-background: #f4f1e8;
+  --color-foreground: #1c2b36;
+  --color-surface: #fbfbf9;
+}
+
+/* ────────────────────────────────────────────────────
+   BASE RESET
+──────────────────────────────────────────────────── */
 html,
 body,
 #root {
@@ -7,33 +68,448 @@ body,
   height: 100%;
   margin: 0;
   overflow: hidden;
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
+::selection {
+  background: rgba(var(--glow-rgb, 0, 204, 118), .28);
+  color: inherit;
+}
+
+/* ────────────────────────────────────────────────────
+   SCROLLBAR UTILITIES
+──────────────────────────────────────────────────── */
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
-
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
 
+/* Styled scrollbar for modals */
+.scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255,255,255,.15) transparent;
+}
+.scrollbar-thin::-webkit-scrollbar {
+  width: 4px;
+}
+.scrollbar-thin::-webkit-scrollbar-track {
+  background: transparent;
+}
+.scrollbar-thin::-webkit-scrollbar-thumb {
+  background: rgba(255,255,255,.18);
+  border-radius: 4px;
+}
+
+/* ────────────────────────────────────────────────────
+   TAB MENU ANIMATION
+──────────────────────────────────────────────────── */
 .tab-menu-button {
   width: 0;
   opacity: 0;
+  overflow: hidden;
+  transition: width var(--duration-base) var(--ease-smooth),
+              opacity var(--duration-base) var(--ease-smooth);
 }
-
 .tab-menu-container:hover .tab-menu-button,
 .tab-menu-button.is-visible {
   width: 1.75rem;
   opacity: 1;
 }
 
-@theme {
-  --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
-  --color-primary: #00cc76;
-  --color-primary-foreground: #ffffff;
-  --color-background: #f4f1e8;
-  --color-foreground: #1c2b36;
-  --color-surface: #fbfbf9;
+/* ────────────────────────────────────────────────────
+   KEYFRAME ANIMATIONS
+──────────────────────────────────────────────────── */
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(12px) scale(.97); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes fadeInDown {
+  from { opacity: 0; transform: translateY(-10px) scale(.97); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes scaleIn {
+  from { opacity: 0; transform: scale(.92); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+@keyframes slideInRight {
+  from { opacity: 0; transform: translateX(16px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes slideInLeft {
+  from { opacity: 0; transform: translateX(-16px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes shimmer {
+  0%   { background-position: -200% center; }
+  100% { background-position: 200% center; }
+}
+
+@keyframes pulseGlow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(var(--glow-rgb, 0,204,118), .4); }
+  50%       { box-shadow: 0 0 0 8px rgba(var(--glow-rgb, 0,204,118), 0); }
+}
+
+@keyframes pulseGlowRing {
+  0%   { transform: scale(1); opacity: .8; }
+  100% { transform: scale(1.6); opacity: 0; }
+}
+
+@keyframes breathe {
+  0%, 100% { opacity: .6; }
+  50%       { opacity: 1; }
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes gradientShift {
+  0%   { background-position: 0% 50%; }
+  50%  { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+@keyframes boardAppear {
+  from { opacity: 0; transform: translateY(8px) scale(.98); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* ────────────────────────────────────────────────────
+   ANIMATION UTILITY CLASSES
+──────────────────────────────────────────────────── */
+.animate-fadeInUp   { animation: fadeInUp var(--duration-modal) var(--ease-bounce) both; }
+.animate-fadeInDown { animation: fadeInDown var(--duration-modal) var(--ease-bounce) both; }
+.animate-scaleIn    { animation: scaleIn var(--duration-modal) var(--ease-bounce) both; }
+.animate-slideInRight { animation: slideInRight var(--duration-base) var(--ease-out) both; }
+.animate-breathe    { animation: breathe 2.4s ease-in-out infinite; }
+.animate-pulseGlow  { animation: pulseGlow 2s ease-in-out infinite; }
+.animate-gradShift  { 
+  background-size: 300% 300%;
+  animation: gradientShift 6s ease infinite;
+}
+.animate-boardAppear { animation: boardAppear 260ms var(--ease-bounce) both; }
+
+/* Shimmer loading effect */
+.shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(255,255,255,.0) 0%,
+    rgba(255,255,255,.12) 50%,
+    rgba(255,255,255,.0) 100%
+  );
+  background-size: 200% auto;
+  animation: shimmer 1.6s linear infinite;
+}
+
+/* ────────────────────────────────────────────────────
+   GLASSMORPHISM UTILITIES
+──────────────────────────────────────────────────── */
+.glass {
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+}
+
+.glass-light {
+  backdrop-filter: blur(12px) saturate(140%);
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+}
+
+.glass-heavy {
+  backdrop-filter: blur(32px) saturate(180%);
+  -webkit-backdrop-filter: blur(32px) saturate(180%);
+}
+
+/* ────────────────────────────────────────────────────
+   PREMIUM BUTTON STATES
+──────────────────────────────────────────────────── */
+.btn-primary {
+  background: var(--color-primary);
+  color: #fff;
+  font-weight: 600;
+  border-radius: var(--radius-md);
+  transition: all var(--duration-base) var(--ease-smooth);
+}
+.btn-primary:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-md), var(--shadow-glow);
+}
+.btn-primary:active {
+  transform: translateY(0) scale(.97);
+}
+
+/* ────────────────────────────────────────────────────
+   SETTINGS PANEL PREMIUM STYLES
+──────────────────────────────────────────────────── */
+.settings-tab-active {
+  position: relative;
+}
+.settings-tab-active::after {
+  content: '';
+  position: absolute;
+  bottom: -2px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 16px;
+  height: 2px;
+  border-radius: 1px;
+  background: currentColor;
+  opacity: .7;
+}
+
+/* Preset card hover glow */
+.preset-card {
+  transition: transform var(--duration-base) var(--ease-bounce),
+              box-shadow var(--duration-base) var(--ease-smooth),
+              border-color var(--duration-base) var(--ease-smooth);
+}
+.preset-card:hover {
+  transform: translateY(-3px) scale(1.02);
+  box-shadow: 0 12px 32px rgba(0,0,0,.22), 0 4px 10px rgba(0,0,0,.10);
+}
+.preset-card.active {
+  box-shadow: 0 0 0 2px var(--color-primary), 0 8px 24px rgba(0,0,0,.18);
+}
+
+/* Color field */
+.color-field {
+  cursor: pointer;
+  transition: all var(--duration-base) var(--ease-smooth);
+}
+.color-field:hover {
+  transform: scale(1.02);
+}
+
+/* Range slider premium */
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 5px;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  outline: none;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(0,0,0,.25);
+  cursor: grab;
+  transition: transform var(--duration-fast) var(--ease-bounce),
+              box-shadow var(--duration-fast) var(--ease-smooth);
+  border: 2.5px solid var(--color-primary);
+}
+input[type="range"]::-webkit-slider-thumb:active {
+  cursor: grabbing;
+  transform: scale(1.2);
+  box-shadow: 0 4px 14px rgba(0,0,0,.32);
+}
+input[type="range"]::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(0,0,0,.25);
+  cursor: grab;
+  border: 2.5px solid var(--color-primary);
+}
+
+/* ────────────────────────────────────────────────────
+   BOARD CARD PREMIUM STYLES
+──────────────────────────────────────────────────── */
+.board-card {
+  transition: box-shadow var(--duration-base) var(--ease-smooth),
+              transform var(--duration-base) var(--ease-bounce);
+}
+.board-card:hover {
+  box-shadow: 0 12px 40px rgba(0,0,0,.14) !important;
+}
+
+/* Board drag indicator line */
+.board-accent-line {
+  position: absolute;
+  top: 0;
+  left: 12px;
+  right: 12px;
+  height: 2px;
+  border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+  opacity: 0;
+  transition: opacity var(--duration-base) var(--ease-smooth);
+}
+.board-card:hover .board-accent-line,
+.board-card:focus-within .board-accent-line {
+  opacity: 1;
+}
+
+/* Bookmark row hover */
+.bookmark-row {
+  border-radius: var(--radius-sm);
+  transition: background-color var(--duration-fast) var(--ease-smooth),
+              transform var(--duration-fast) var(--ease-bounce);
+}
+.bookmark-row:hover {
+  transform: translateX(2px);
+}
+
+/* ────────────────────────────────────────────────────
+   FAB TOOLBAR GLOW EFFECT
+──────────────────────────────────────────────────── */
+.fab-btn {
+  position: relative;
+  transition: transform var(--duration-base) var(--ease-bounce),
+              box-shadow var(--duration-base) var(--ease-smooth);
+}
+.fab-btn:hover {
+  transform: scale(1.08) translateY(-2px);
+  box-shadow: var(--shadow-lg);
+}
+.fab-btn:active {
+  transform: scale(.95);
+}
+.fab-btn.active {
+  box-shadow: 0 0 0 2.5px rgba(var(--glow-rgb), .4), var(--shadow-md);
+}
+
+/* Settings FAB pulse ring */
+.fab-settings-ring::before {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 2px solid;
+  border-color: inherit;
+  opacity: 0;
+  animation: pulseGlowRing 2s ease-out infinite;
+}
+
+/* ────────────────────────────────────────────────────
+   MODAL OVERLAY
+──────────────────────────────────────────────────── */
+.modal-overlay {
+  backdrop-filter: blur(8px) brightness(.85);
+  -webkit-backdrop-filter: blur(8px) brightness(.85);
+}
+
+/* ────────────────────────────────────────────────────
+   CUSTOM CSS TEXTAREA
+──────────────────────────────────────────────────── */
+.custom-css-editor {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.6;
+  tab-size: 2;
+  resize: none;
+}
+
+/* ────────────────────────────────────────────────────
+   ANIMATED GRADIENT PRESETS (for background)
+──────────────────────────────────────────────────── */
+.bg-animated-aurora {
+  background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+  background-size: 300% 300%;
+  animation: gradientShift 10s ease infinite;
+}
+.bg-animated-sunset {
+  background: linear-gradient(135deg, #f093fb, #f5576c, #fda085, #f6d365);
+  background-size: 300% 300%;
+  animation: gradientShift 8s ease infinite;
+}
+.bg-animated-ocean {
+  background: linear-gradient(135deg, #667eea, #764ba2, #09c6f9, #045de9);
+  background-size: 300% 300%;
+  animation: gradientShift 9s ease infinite;
+}
+.bg-animated-forest {
+  background: linear-gradient(135deg, #11998e, #38ef7d, #0f9b58, #1d976c);
+  background-size: 300% 300%;
+  animation: gradientShift 11s ease infinite;
+}
+.bg-animated-midnight {
+  background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+  background-size: 300% 300%;
+  animation: gradientShift 12s ease infinite;
+}
+
+/* ────────────────────────────────────────────────────
+   VIDEO BACKGROUND
+──────────────────────────────────────────────────── */
+.video-bg {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* ────────────────────────────────────────────────────
+   TOGGLE SWITCH ANIMATION
+──────────────────────────────────────────────────── */
+.toggle-track {
+  transition: background-color var(--duration-base) var(--ease-smooth);
+}
+.toggle-thumb {
+  transition: transform var(--duration-base) var(--ease-bounce),
+              box-shadow var(--duration-base) var(--ease-smooth);
+  box-shadow: 0 2px 6px rgba(0,0,0,.25);
+}
+.toggle-thumb.active {
+  box-shadow: 0 2px 10px rgba(0,0,0,.30);
+}
+
+/* ────────────────────────────────────────────────────
+   FONT FAMILY CLASSES (dynamic switching)
+──────────────────────────────────────────────────── */
+.font-inter       { font-family: 'Inter', ui-sans-serif, sans-serif !important; }
+.font-space-grotesk { font-family: 'Space Grotesk', ui-sans-serif, sans-serif !important; }
+.font-outfit      { font-family: 'Outfit', ui-sans-serif, sans-serif !important; }
+.font-system      { font-family: ui-sans-serif, system-ui, sans-serif !important; }
+
+/* ────────────────────────────────────────────────────
+   PAGE TAB ANIMATIONS
+──────────────────────────────────────────────────── */
+.page-tab {
+  transition: all var(--duration-base) var(--ease-smooth);
+}
+
+/* ────────────────────────────────────────────────────
+   SEARCH BAR PREMIUM
+──────────────────────────────────────────────────── */
+.search-modal {
+  animation: scaleIn var(--duration-modal) var(--ease-bounce) both;
+}
+
+/* ────────────────────────────────────────────────────
+   SECTION LABEL (settings)
+──────────────────────────────────────────────────── */
+.section-label {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  opacity: .55;
+}
+
+/* ────────────────────────────────────────────────────
+   INSET SEPARATOR
+──────────────────────────────────────────────────── */
+.separator {
+  height: 1px;
+  margin: 4px 8px;
+  opacity: .12;
+  background: currentColor;
 }

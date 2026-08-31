@@ -1,14 +1,17 @@
-import { useState, useEffect, useRef } from 'react'
+﻿import { useState, useEffect, useRef, useCallback } from 'react'
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd'
 import { FastAverageColor } from 'fast-average-color'
-import { 
-  Search, Plus, Image as ImageIcon, Download, 
+import {
+  Search, Plus, Image as ImageIcon, Download,
   VenetianMask, LayoutDashboard, Trash2, Eye, Settings,
   MoreVertical, Menu, Link2, ExternalLink, RefreshCw, Pencil, Share2, Check, X, ChevronDown,
-  AlignLeft, AlignCenter, AlignRight, AlignJustify, Globe2, FileText, Star
+  AlignLeft, AlignCenter, AlignRight, AlignJustify, Globe2, FileText, Star,
+  Video, Palette, Layout, Accessibility, Code2, Sparkles, Upload, Layers,
+  Monitor, Maximize2, Type, Sun, Moon, Sliders, ChevronRight, Copy, RotateCcw,
+  Film, Zap, ArrowRight, BookOpen
 } from 'lucide-react'
 import { useTheme } from './theme/themeContext.js'
-import { getContrastRatio, styleSettingsToTheme } from './theme/themeCore.js'
+import { getContrastRatio, styleSettingsToTheme, FONT_FAMILY_MAP, ANIMATED_GRADIENT_MAP } from './theme/themeCore.js'
 import MacOSDock from './components/ui/mac-os-dock.tsx'
 import {
   DEFAULT_STYLE_SETTINGS,
@@ -16,7 +19,10 @@ import {
   getFaviconUrl,
   hasChromeApi,
   hexToRgba,
+  mixHex,
+  boardAlignmentOptions,
 } from './lib/bookmarkUtils'
+import { saveMediaBlob, getMediaBlob, deleteMediaBlob } from './lib/mediaStorage'
 
 const fac = new FastAverageColor();
 const DEFAULT_TABS = ['Home', 'Work', 'Personal'];
@@ -34,6 +40,8 @@ const DEFAULT_UI_SETTINGS = {
   iconColumns: 4,
   showFavoritesDock: true,
   dockSize: 64,
+  boardWidth: 220,
+  fontFamily: 'inter',
 };
 
 function App() {
@@ -55,14 +63,21 @@ function App() {
   const [columnOrder, setColumnOrder] = useState([]);
   const [loading, setLoading] = useState(true);
   const [wallpaper, setWallpaper] = useState(null);
+  const [videoBg, setVideoBg] = useState(null); // blob URL for video background
+  const [videoBgUrl, setVideoBgUrl] = useState(''); // persistent URL input
+  const [bgType, setBgType] = useState('image'); // 'image' | 'video' | 'animated' | 'gradient' | 'solid'
+  const [animatedGradient, setAnimatedGradient] = useState('aurora');
+  const [customCss, setCustomCss] = useState('');
+  const [savedToast, setSavedToast] = useState(null);
+  const [videoError, setVideoError] = useState(false);
   const [numCols, setNumCols] = useState(4);
   
   // Dynamic Styles State
   const [styleSettings, setStyleSettings] = useState(themeStyleSettings);
 
   const fileInputRef = useRef(null);
+  const videoFileInputRef = useRef(null);
   const importFileInputRef = useRef(null);
-
   // Modals & Menus State
   const [activeAddBoardColIndex, setActiveAddBoardColIndex] = useState(null);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -71,7 +86,7 @@ function App() {
   const [isToolMenuOpen, setIsToolMenuOpen] = useState(false);
   const [isImportMenuOpen, setIsImportMenuOpen] = useState(false);
   const [categoryInput, setCategoryInput] = useState('');
-  
+
   const [activeMenuBoardId, setActiveMenuBoardId] = useState(null);
   const [activeInlineAddBoardId, setActiveInlineAddBoardId] = useState(null);
   const [inlineInputValue, setInlineInputValue] = useState('');
@@ -91,8 +106,8 @@ function App() {
   const [privacyBoardId, setPrivacyBoardId] = useState(null);
 
   const handleDockAppClick = (appId) => {
-    setOpenDockApps(prev => 
-      prev.includes(appId) 
+    setOpenDockApps(prev =>
+      prev.includes(appId)
         ? prev.filter(id => id !== appId)
         : [...prev, appId]
     );
@@ -114,6 +129,7 @@ function App() {
     setIsSearchOpen(false);
     setSearchQuery('');
   };
+
 
   useEffect(() => {
     setStyleSettings(themeStyleSettings);
@@ -285,12 +301,16 @@ function App() {
   // Load bookmarks and settings
   useEffect(() => {
     if (hasChromeApi('storage')) {
-      chrome.storage.local.get(['wallpaper', 'styleSettings', 'uiSettings', 'boardTabs', 'tabs', 'boardLayout2D', 'favoriteBookmarkIds'], (result) => {
+      chrome.storage.local.get(['wallpaper', 'styleSettings', 'uiSettings', 'boardTabs', 'tabs', 'boardLayout2D', 'favoriteBookmarkIds', 'bgType', 'videoBgUrl', 'animatedGradient', 'customCss'], (result) => {
         if (result.wallpaper) setWallpaper(result.wallpaper);
         if (result.styleSettings) setStyleSettings(result.styleSettings);
         if (result.uiSettings) setUiSettings({ ...DEFAULT_UI_SETTINGS, ...result.uiSettings });
         if (result.boardLayout2D) setBoardLayout2D(result.boardLayout2D);
         if (result.favoriteBookmarkIds) setFavoriteBookmarkIds(result.favoriteBookmarkIds);
+        if (result.bgType) setBgType(result.bgType);
+        if (result.videoBgUrl) { setVideoBgUrl(result.videoBgUrl); setVideoBg(result.videoBgUrl); }
+        if (result.animatedGradient) setAnimatedGradient(result.animatedGradient);
+        if (result.customCss) setCustomCss(result.customCss);
         loadBookmarks(result.tabs || DEFAULT_TABS);
       });
     } else {
@@ -308,6 +328,15 @@ function App() {
       if (mockBoardLayout2D) setBoardLayout2D(JSON.parse(mockBoardLayout2D));
       const mockFavoriteBookmarkIds = window.localStorage.getItem('mock_favoriteBookmarkIds');
       if (mockFavoriteBookmarkIds) setFavoriteBookmarkIds(JSON.parse(mockFavoriteBookmarkIds));
+      // New background/CSS settings
+      const mockBgType = window.localStorage.getItem('mock_bgType');
+      if (mockBgType) setBgType(mockBgType);
+      const mockVideoBgUrl = window.localStorage.getItem('mock_videoBgUrl');
+      if (mockVideoBgUrl) { setVideoBgUrl(mockVideoBgUrl); setVideoBg(mockVideoBgUrl); }
+      const mockAnimatedGradient = window.localStorage.getItem('mock_animatedGradient');
+      if (mockAnimatedGradient) setAnimatedGradient(mockAnimatedGradient);
+      const mockCustomCss = window.localStorage.getItem('mock_customCss');
+      if (mockCustomCss) setCustomCss(mockCustomCss);
       loadBookmarks();
     }
     // Initial bootstrapping intentionally runs once; loadBookmarks closes over startup defaults.
@@ -349,8 +378,21 @@ function App() {
       window.localStorage.setItem('mock_styleSettings', JSON.stringify(styleSettings));
       window.localStorage.setItem('mock_uiSettings', JSON.stringify(uiSettings));
       if (wallpaper) window.localStorage.setItem('mock_wallpaper', JSON.stringify(wallpaper));
+      // Persist new background/CSS settings
+      window.localStorage.setItem('mock_bgType', bgType);
+      if (videoBgUrl) window.localStorage.setItem('mock_videoBgUrl', videoBgUrl);
+      window.localStorage.setItem('mock_animatedGradient', animatedGradient);
+      window.localStorage.setItem('mock_customCss', customCss);
+    } else {
+      // Chrome extension storage
+      chrome.storage.local.set({
+        bgType,
+        ...(videoBgUrl ? { videoBgUrl } : {}),
+        animatedGradient,
+        customCss,
+      });
     }
-  }, [boardTabs, tabs, boardLayout2D, styleSettings, uiSettings, wallpaper, loading]);
+  }, [boardTabs, tabs, boardLayout2D, styleSettings, uiSettings, wallpaper, bgType, videoBgUrl, animatedGradient, customCss, loading]);
 
   const loadBookmarks = (savedTabs = DEFAULT_TABS) => {
     if (hasChromeApi('bookmarks')) {
@@ -1064,6 +1106,60 @@ function App() {
     }
   };
 
+  // Video background upload handler
+  const handleVideoUpload = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    if (!file.type.startsWith('video/')) {
+      alert('Please choose a valid video file (mp4 or webm).');
+      e.target.value = '';
+      return;
+    }
+    if (file.size > 100 * 1024 * 1024) {
+      alert('Video must be 100 MB or smaller.');
+      e.target.value = '';
+      return;
+    }
+    await saveMediaBlob('background_video', file);
+    const blobUrl = URL.createObjectURL(file);
+    setVideoBg(blobUrl);
+    setVideoBgUrl('');
+    setBgType('video');
+    setVideoError(false);
+    setSavedToast('Video background saved permanently!');
+    setTimeout(() => setSavedToast(null), 3000);
+    e.target.value = '';
+  };
+
+  const handleVideoUrlSet = async () => {
+    const url = videoBgUrl.trim();
+    if (url) {
+      await deleteMediaBlob('background_video');
+      setVideoBg(url);
+      setBgType('video');
+      setVideoError(false);
+      setSavedToast('Video URL saved & active!');
+      setTimeout(() => setSavedToast(null), 3000);
+    }
+  };
+
+  const clearBackground = async () => {
+    await deleteMediaBlob('background_video');
+    setWallpaper(null);
+    setVideoBg(null);
+    setVideoBgUrl('');
+    setBgType('gradient');
+    setVideoError(false);
+    if (hasChromeApi('storage')) {
+      chrome.storage.local.remove(['wallpaper', 'bgType', 'videoBgUrl']);
+    } else {
+      window.localStorage.removeItem('mock_wallpaper');
+      window.localStorage.removeItem('mock_bgType');
+      window.localStorage.removeItem('mock_videoBgUrl');
+    }
+    setSavedToast('Background reset to default');
+    setTimeout(() => setSavedToast(null), 3000);
+  };
   const mixHex = (hex, fallback, amount = 50) => {
     if (!hex || hex.length !== 7) return fallback;
     const target = fallback.replace('#', '');
@@ -1133,15 +1229,9 @@ function App() {
   ];
   const primaryToolbarButton = toolbarButtons[0];
   const expandableToolbarButtons = toolbarButtons.slice(1);
-  const boardAlignmentOptions = [
-    { value: 'start', label: 'Left', icon: AlignLeft, justifyContent: 'start' },
-    { value: 'center', label: 'Center', icon: AlignCenter, justifyContent: 'center' },
-    { value: 'end', label: 'Right', icon: AlignRight, justifyContent: 'end' },
-    { value: 'space-between', label: 'Spread', icon: AlignJustify, justifyContent: 'space-between' },
-  ];
   const boardJustifyContent = boardAlignmentOptions.find(option => option.value === uiSettings.boardAlignment)?.justifyContent || 'start';
   const boardGapPx = uiSettings.compactMode ? 16 : 24;
-  const boardAreaWidth = (numCols * 220) + (Math.max(numCols - 1, 0) * boardGapPx);
+  const boardAreaWidth = (numCols * (uiSettings.boardWidth || 220)) + (Math.max(numCols - 1, 0) * boardGapPx);
   const isMobileLayout = typeof window !== 'undefined' && window.innerWidth < 640;
   const trashBookmarks = trashBoardId && columns[trashBoardId] ? columns[trashBoardId].bookmarks : [];
 
@@ -1347,7 +1437,7 @@ function App() {
               type="button"
               data-testid={`theme-preset-${theme.id}`}
               onClick={() => previewPreset(theme)}
-              className="rounded-[8px] border p-2 text-left transition-transform hover:-translate-y-0.5"
+              className="preset-card rounded-[8px] border p-2 text-left"
               style={{
                 background: theme.background.gradient,
                 borderColor: draftTheme.id === theme.id ? styleSettings.primaryColor : (isDark ? 'rgba(255,255,255,0.14)' : 'rgba(0,0,0,0.10)'),
@@ -1447,6 +1537,275 @@ function App() {
     </div>
   );
 
+  const BackgroundStudio = () => {
+    const gradientPresets = [
+      { id: 'aurora',   label: 'Aurora',   class: 'bg-animated-aurora' },
+      { id: 'sunset',   label: 'Sunset',   class: 'bg-animated-sunset' },
+      { id: 'ocean',    label: 'Ocean',    class: 'bg-animated-ocean' },
+      { id: 'forest',   label: 'Forest',   class: 'bg-animated-forest' },
+      { id: 'midnight', label: 'Midnight', class: 'bg-animated-midnight' },
+    ];
+    const sampleVideos = [
+      { label: 'Cyberpunk Rain', url: 'https://assets.mixkit.co/videos/preview/mixkit-futuristic-city-with-flying-traffic-at-night-42289-large.mp4' },
+      { label: 'Nebula Space', url: 'https://assets.mixkit.co/videos/preview/mixkit-stars-in-space-1610-large.mp4' },
+      { label: 'Lofi Clouds', url: 'https://assets.mixkit.co/videos/preview/mixkit-clouds-and-blue-sky-2408-large.mp4' },
+    ];
+
+    const applySampleVideo = (url) => {
+      setVideoBgUrl(url);
+      setVideoBg(url);
+      setBgType('video');
+      setVideoError(false);
+      setSavedToast('Sample video background applied & saved!');
+      setTimeout(() => setSavedToast(null), 3000);
+    };
+
+    return (
+      <div className="space-y-4">
+        {/* Saved feedback toast */}
+        {savedToast && (
+          <div className="flex items-center gap-2 rounded-[8px] bg-emerald-500/15 border border-emerald-500/30 px-3 py-2 text-[12px] font-semibold text-emerald-400 animate-fadeInDown">
+            <Check size={14} className="shrink-0" />
+            <span>{savedToast}</span>
+          </div>
+        )}
+
+        {/* Background Type Selector */}
+        <div className={`${inputBg} ${inputBorder} rounded-[10px] border p-3`}>
+          <div className="flex items-center justify-between mb-3">
+            <div className={`section-label ${modalSubText}`}>Background Type</div>
+            <span className="text-[10px] font-medium text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full">Auto-saves instantly</span>
+          </div>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {[
+              { id: 'image', label: 'Image', icon: ImageIcon },
+              { id: 'video', label: 'Video', icon: Film },
+              { id: 'animated', label: 'Animated', icon: Sparkles },
+              { id: 'gradient', label: 'Theme Style', icon: Layers },
+            ].map(({ id, label, icon: Icon }) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => {
+                  setBgType(id);
+                  setSavedToast(`Switched background to ${label}`);
+                  setTimeout(() => setSavedToast(null), 2500);
+                }}
+                className="flex flex-col items-center gap-1.5 rounded-[8px] border p-3 text-[11px] font-semibold transition-all hover:scale-[1.02]"
+                style={{
+                  backgroundColor: bgType === id ? styleSettings.primaryColor : (isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)'),
+                  borderColor: bgType === id ? styleSettings.primaryColor : (isDark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.10)'),
+                  color: bgType === id ? '#fff' : (isDark ? '#c4cad4' : '#475569'),
+                }}
+              >
+                <Icon size={18} strokeWidth={1.8} />
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Image Background */}
+        {bgType === 'image' && (
+          <div className={`${inputBg} ${inputBorder} rounded-[10px] border p-3 space-y-3`}>
+            <div className={`section-label ${modalSubText}`}>Wallpaper Image</div>
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="flex w-full items-center justify-center gap-3 rounded-[8px] border border-dashed py-4 text-[13px] font-semibold transition-all hover:scale-[1.01]"
+              style={{ borderColor: styleSettings.primaryColor, color: styleSettings.primaryColor, backgroundColor: hexToRgba(styleSettings.primaryColor, 8) }}
+            >
+              <Upload size={16} strokeWidth={2} />
+              <span>Upload Wallpaper Image</span>
+            </button>
+            {wallpaper && (
+              <div className="relative overflow-hidden rounded-[8px]" style={{ height: 90 }}>
+                <img src={wallpaper} alt="Wallpaper preview" className="w-full h-full object-cover" />
+                <button
+                  type="button"
+                  onClick={clearBackground}
+                  className="absolute top-2 right-2 rounded-full p-1 bg-black/60 text-white hover:bg-black/80"
+                >
+                  <X size={12} />
+                </button>
+              </div>
+            )}
+            {/* Wallpaper options */}
+            <div className="grid gap-2 sm:grid-cols-2">
+              <div>
+                <div className={`mb-1 text-[11px] font-semibold ${modalSubText}`}>Fit</div>
+                <div className="flex overflow-hidden rounded-[8px] border" style={{ borderColor: isDark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.10)' }}>
+                  {['cover', 'contain', 'fill'].map((fit) => (
+                    <button key={fit} type="button"
+                      onClick={() => {
+                        saveStyleSettings({ ...styleSettings, wallpaperFit: fit });
+                        setSavedToast('Wallpaper fit updated!');
+                        setTimeout(() => setSavedToast(null), 2500);
+                      }}
+                      className="flex-1 py-1.5 text-[11px] font-medium transition-colors"
+                      style={{
+                        backgroundColor: (styleSettings.wallpaperFit || 'cover') === fit ? styleSettings.primaryColor : 'transparent',
+                        color: (styleSettings.wallpaperFit || 'cover') === fit ? '#fff' : (isDark ? '#e2e8f0' : '#475569')
+                      }}
+                    >{fit}</button>
+                  ))}
+                </div>
+              </div>
+              <label className={`${inputBg} ${inputBorder} block rounded-[8px] border px-3 py-2`}>
+                <span className={`mb-1 flex items-center justify-between text-[11px] font-semibold ${modalSubText}`}>
+                  <span>Blur</span><span>{styleSettings.boardBlur}px</span>
+                </span>
+                <input type="range" min={0} max={32} value={styleSettings.boardBlur}
+                  onChange={e => saveStyleSettings({ ...styleSettings, boardBlur: +e.target.value })}
+                  className="w-full" style={{ accentColor: styleSettings.primaryColor }} />
+              </label>
+            </div>
+          </div>
+        )}
+
+        {/* Video Background */}
+        {bgType === 'video' && (
+          <div className={`${inputBg} ${inputBorder} rounded-[10px] border p-3 space-y-3`}>
+            <div className={`section-label ${modalSubText}`}>Video Background (Persisted across reloads)</div>
+            
+            {videoError && (
+              <div className="rounded-[8px] bg-amber-500/15 border border-amber-500/30 p-2.5 text-[11px] leading-4 text-amber-300">
+                ⚠️ Video link could not be played. Webpage URLs (like Pinterest <code>pin.it</code> or YouTube links) are not direct video files. Please <strong>Upload Video</strong> directly or paste a direct <code>.mp4</code> link!
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={() => videoFileInputRef.current?.click()}
+              className="flex w-full items-center justify-center gap-3 rounded-[8px] border border-dashed py-4 text-[13px] font-semibold transition-all hover:scale-[1.01]"
+              style={{ borderColor: styleSettings.primaryColor, color: styleSettings.primaryColor, backgroundColor: hexToRgba(styleSettings.primaryColor, 8) }}
+            >
+              <Video size={18} strokeWidth={2} />
+              <span>Upload Video (.mp4 / .webm) - Saved Forever</span>
+            </button>
+
+            <div className="space-y-1">
+              <div className={`text-[11px] font-medium ${modalSubText}`}>Or paste direct .mp4 / .webm link:</div>
+              <div className="flex gap-2">
+                <input
+                  type="url"
+                  placeholder="https://example.com/video.mp4"
+                  value={videoBgUrl}
+                  onChange={e => { setVideoBgUrl(e.target.value); setVideoError(false); }}
+                  onKeyDown={e => e.key === 'Enter' && handleVideoUrlSet()}
+                  className={`flex-1 min-w-0 rounded-[8px] border px-3 py-2 text-[12px] outline-none ${isDark ? 'bg-white/10 text-white border-white/10 placeholder:text-white/35' : 'bg-white/60 text-slate-900 border-black/10 placeholder:text-slate-400'}`}
+                />
+                <button type="button" onClick={handleVideoUrlSet}
+                  className="shrink-0 rounded-[8px] px-4 py-2 text-[12px] font-semibold text-white transition-all hover:opacity-90"
+                  style={{ backgroundColor: styleSettings.primaryColor }}>Save URL</button>
+              </div>
+            </div>
+
+            {/* Quick 1-click sample direct videos */}
+            <div className="space-y-1.5 pt-1">
+              <div className={`text-[10px] font-semibold uppercase tracking-wide ${modalSubText}`}>1-Click HD Video Presets:</div>
+              <div className="flex flex-wrap gap-1.5">
+                {sampleVideos.map(({ label, url }) => (
+                  <button
+                    key={label}
+                    type="button"
+                    onClick={() => applySampleVideo(url)}
+                    className="rounded-[6px] border px-2.5 py-1 text-[11px] font-medium transition-all hover:scale-105"
+                    style={{
+                      borderColor: videoBgUrl === url ? styleSettings.primaryColor : (isDark ? 'rgba(255,255,255,0.14)' : 'rgba(0,0,0,0.10)'),
+                      backgroundColor: videoBgUrl === url ? hexToRgba(styleSettings.primaryColor, 18) : (isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)'),
+                      color: videoBgUrl === url ? styleSettings.primaryColor : (isDark ? '#e2e8f0' : '#334155')
+                    }}
+                  >
+                    ▶ {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {videoBg && (
+              <div className="relative overflow-hidden rounded-[8px]" style={{ height: 90, background: '#000' }}>
+                <video src={videoBg} className="w-full h-full object-cover opacity-80" muted autoPlay loop playsInline />
+                <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                  <Film size={24} className="text-white/60" />
+                </div>
+                <button type="button" onClick={clearBackground}
+                  className="absolute top-2 right-2 rounded-full p-1 bg-black/60 text-white hover:bg-black/80">
+                  <X size={12} />
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Animated Gradient */}
+        {bgType === 'animated' && (
+          <div className={`${inputBg} ${inputBorder} rounded-[10px] border p-3 space-y-3`}>
+            <div className={`section-label ${modalSubText}`}>Animated Gradient Preset</div>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {gradientPresets.map(({ id, label, class: cls }) => (
+                <button key={id} type="button" onClick={() => {
+                  setAnimatedGradient(id);
+                  setSavedToast(`Applied ${label} animated gradient!`);
+                  setTimeout(() => setSavedToast(null), 2500);
+                }}
+                  className={`relative h-16 overflow-hidden rounded-[8px] border text-[12px] font-bold text-white transition-all hover:scale-[1.03] ${cls}`}
+                  style={{ borderColor: animatedGradient === id ? '#fff' : 'transparent', boxShadow: animatedGradient === id ? '0 0 0 2px ' + styleSettings.primaryColor : 'none' }}>
+                  <span className="absolute inset-0 flex items-center justify-center drop-shadow">{label}</span>
+                  {animatedGradient === id && <Check size={14} className="absolute top-2 right-2" />}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Clear BG */}
+        <div className="flex gap-2 pt-1">
+          <button type="button" onClick={clearBackground}
+            className="flex-1 flex items-center justify-center gap-2 rounded-[8px] py-2.5 text-[12px] font-semibold text-red-400 transition-all hover:bg-red-500/10 border border-red-500/20">
+            <RotateCcw size={14} /> Reset Default
+          </button>
+          <button type="button" onClick={() => {
+            setSavedToast('✓ All background settings saved and active!');
+            setTimeout(() => setSavedToast(null), 3000);
+          }}
+            className="flex-1 flex items-center justify-center gap-1.5 rounded-[8px] py-2.5 text-[12px] font-semibold text-white transition-all shadow-md hover:opacity-90"
+            style={{ backgroundColor: styleSettings.primaryColor }}>
+            <Check size={14} /> Save & Apply
+          </button>
+        </div>
+      </div>
+    );
+  };
+
+  const CustomCssStudio = () => (
+    <div className="space-y-3">
+      <div className={`${inputBg} ${inputBorder} rounded-[10px] border p-3`}>
+        <div className={`section-label mb-2 ${modalSubText}`}>Custom CSS</div>
+        <p className={`mb-3 text-[11px] leading-5 ${modalSubText}`}>
+          Write any CSS to override the extension styles. Changes apply instantly.
+        </p>
+        <textarea
+          value={customCss}
+          onChange={e => setCustomCss(e.target.value)}
+          placeholder={`/* Example */\n.board-card {\n  border-radius: 20px !important;\n}`}
+          rows={12}
+          className={`custom-css-editor w-full rounded-[8px] border px-3 py-2.5 text-[12px] outline-none transition-colors ${isDark ? 'bg-black/30 text-green-300 border-white/10 placeholder:text-white/20' : 'bg-white/60 text-slate-800 border-black/10 placeholder:text-slate-400'}`}
+          spellCheck={false}
+        />
+      </div>
+      <div className="flex justify-between">
+        <button type="button" onClick={() => setCustomCss('')}
+          className="rounded-[8px] px-3 py-2 text-[12px] font-semibold text-red-400 hover:bg-red-500/10">
+          Clear CSS
+        </button>
+        <button type="button" onClick={() => { try { navigator.clipboard.writeText(customCss); } catch {} }}
+          className={`flex items-center gap-1.5 rounded-[8px] px-3 py-2 text-[12px] font-semibold ${isDark ? 'bg-white/10 text-slate-200' : 'bg-black/5 text-slate-700'}`}>
+          <Copy size={12} /> Copy
+        </button>
+      </div>
+    </div>
+  );
   const AccessibilityStudio = () => (
     <div className={`${inputBg} ${inputBorder} rounded-[10px] border p-3`}>
       <div className={`mx-2 mb-3 border-b pb-2 text-[11px] font-semibold uppercase tracking-wide ${modalSubText} ${isDark ? 'border-white/10' : 'border-black/10'}`}>Accessibility</div>
@@ -1479,16 +1838,22 @@ function App() {
 
   return (
     <DragDropContext onDragStart={() => setIsDraggingAny(true)} onDragEnd={onDragEnd}>
-    <div 
-      className="min-h-screen transition-all duration-500 overflow-hidden font-sans"
-      style={{
+    <div
+      className={`min-h-screen transition-all duration-500 overflow-hidden ${FONT_FAMILY_MAP[uiSettings.fontFamily || 'inter'] || 'font-inter'} ${bgType === 'animated' && animatedGradient ? (ANIMATED_GRADIENT_MAP[animatedGradient] || '') : ''}`}
+      style={bgType !== 'animated' ? {
         backgroundColor: effectiveTheme.colors.background,
-        backgroundImage: appBackgroundImage,
+        backgroundImage: (bgType === 'video') ? 'none' : appBackgroundImage,
         backgroundSize: appBackgroundSize,
         backgroundPosition: 'center',
         backgroundRepeat: 'no-repeat'
-      }}
+      } : {}}
     >
+      {/* Custom CSS Injection */}
+      {customCss && <style>{customCss}</style>}
+      {/* Video Background */}
+      {bgType === 'video' && videoBg && (
+        <video key={videoBg} className="video-bg" src={videoBg} autoPlay muted loop playsInline onError={() => setVideoError(true)} onLoadedData={() => setVideoError(false)} />
+      )}
       <div className="relative z-10 flex h-screen w-full flex-col overflow-hidden px-3 pb-3 pt-2 sm:px-10 sm:pb-10 sm:pt-2 lg:px-12 lg:pb-12">
         <div
           className="shrink-0"
@@ -1652,7 +2017,7 @@ function App() {
               <Droppable key={colIndex} droppableId={`masonry-col-${colIndex}`} direction="vertical" type="board">
                 {(laneProvided, _laneSnapshot) => (
                   <div 
-                    className="group flex w-full min-w-0 flex-col gap-3 items-start rounded-xl transition-colors sm:w-[220px] sm:min-w-[220px] sm:gap-4"
+                    className="group flex w-full min-w-0 flex-col gap-3 items-start rounded-xl transition-colors sm:min-w-0 sm:gap-4"
                     {...laneProvided.droppableProps}
                     ref={laneProvided.innerRef}
                   >
@@ -1669,7 +2034,7 @@ function App() {
                                 data-testid="board-card"
                                 onMouseEnter={() => isPrivacyMode && setPrivacyBoardId(column.id)}
                                 onMouseLeave={() => isPrivacyMode && setPrivacyBoardId(null)}
-                                className={`group/board w-full max-h-[calc(100vh-180px)] shrink-0 select-none flex flex-col sm:w-[220px] sm:max-h-[800px] ${uiSettings.compactMode ? 'gap-1 px-1.5 py-1.5 sm:gap-1.5 sm:px-3 sm:py-3' : 'gap-1 px-1.5 py-1.5 sm:gap-2.5 sm:px-3.5 sm:pt-3.5 sm:pb-1.5'} rounded-[10px] transition-shadow relative ${boardSnapshot.isDragging ? 'shadow-2xl z-50 cursor-grabbing opacity-95' : ''} ${activeMenuBoardId === column.id ? 'z-[70]' : ''}`}
+                                className={`group/board w-full max-h-[calc(100vh-180px)] shrink-0 select-none flex flex-col sm:max-h-[900px] ${uiSettings.compactMode ? 'gap-1 px-1.5 py-1.5 sm:gap-1.5 sm:px-3 sm:py-3' : 'gap-1 px-1.5 py-1.5 sm:gap-2.5 sm:px-3.5 sm:pt-3.5 sm:pb-1.5'} rounded-[10px] transition-shadow relative ${boardSnapshot.isDragging ? 'shadow-2xl z-50 cursor-grabbing opacity-95' : ''} ${activeMenuBoardId === column.id ? 'z-[70]' : ''}`}
                                 style={{ 
                                   ...boardProvided.draggableProps.style,
                                   backgroundColor: hexToRgba(styleSettings.boardColor, isMobileLayout ? Math.min(styleSettings.boardOpacity, 72) : styleSettings.boardOpacity),
@@ -1977,7 +2342,7 @@ function App() {
                       })}
                     {laneProvided.placeholder}
                     {/* Render the ADD BOARD button for EVERY column */}
-                    <div className="mt-1 w-full shrink-0 sm:mt-2 sm:w-[220px]">
+                    <div className="mt-1 w-full shrink-0 sm:mt-2">
                       {activeAddBoardColIndex !== colIndex ? (
                         <button 
                           onClick={() => { setCategoryInput(''); setActiveAddBoardColIndex(colIndex); }}
@@ -2099,14 +2464,15 @@ function App() {
           </div>
         )}
         {/* Settings Button */}
-        <button onClick={() => setIsSettingsOpen(true)} title="Settings" className="h-11 w-11 rounded-full flex items-center justify-center shadow-xl hover:opacity-90 hover:scale-105 transition-all border-[0.5px] border-white/20 sm:h-[50px] sm:w-[50px]" style={{ backgroundColor: styleSettings.primaryColor, color: '#ffffff' }}>
+        <button onClick={() => setIsSettingsOpen(true)} title="Settings" className="fab-btn h-11 w-11 rounded-full flex items-center justify-center shadow-xl border-[0.5px] border-white/20 sm:h-[50px] sm:w-[50px]" style={{ backgroundColor: styleSettings.primaryColor, color: '#ffffff' }}>
           <Settings size={19} strokeWidth={2.2} />
         </button>
       </div>
 
       <div className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-3 z-40 sm:bottom-8 sm:left-8">
         <input type="file" accept="image/*" className="hidden" ref={fileInputRef} onChange={handleWallpaperUpload} />
-        <button onClick={() => fileInputRef.current?.click()} className="h-11 w-11 backdrop-blur-xl rounded-full flex items-center justify-center shadow-lg transition-all hover:scale-105 border-[0.5px] sm:h-[44px] sm:w-[44px]" style={{ backgroundColor: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.7)', color: isDark ? 'white' : '#334155', borderColor: isDark ? 'rgba(255,255,255,0.15)' : 'rgba(0,0,0,0.08)' }}>
+      <input type="file" accept="video/mp4,video/webm,video/*" className="hidden" ref={videoFileInputRef} onChange={handleVideoUpload} />
+        <button onClick={() => { setIsSettingsOpen(true); setSettingsTab('background'); }} className="fab-btn h-11 w-11 backdrop-blur-xl rounded-full flex items-center justify-center shadow-lg border-[0.5px] sm:h-[44px] sm:w-[44px]" style={{ backgroundColor: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.7)', color: isDark ? 'white' : '#334155', borderColor: isDark ? 'rgba(255,255,255,0.15)' : 'rgba(0,0,0,0.08)' }}>
           <ImageIcon size={19} strokeWidth={2.2} />
         </button>
       </div>
@@ -2117,7 +2483,7 @@ function App() {
           onMouseDown={closeSearch}
         >
           <div
-            className="w-full max-w-[560px] rounded-[10px] border p-2 shadow-2xl"
+            className="search-modal w-full max-w-[560px] rounded-[14px] border p-2 shadow-2xl"
             onMouseDown={(e) => e.stopPropagation()}
             style={{
               backgroundColor: isDark ? hexToRgba(styleSettings.boardColor, 92) : hexToRgba(styleSettings.boardColor, 96),
@@ -2196,7 +2562,7 @@ function App() {
           onClick={() => setIsSettingsOpen(false)}
         >
           <div
-            className="flex max-h-[calc(100dvh-1rem)] w-full max-w-[560px] flex-col rounded-[10px] border p-4 shadow-2xl transition-colors sm:max-h-[calc(100dvh-2rem)] sm:p-5"
+            className="flex max-h-[calc(100dvh-1rem)] w-full max-w-[640px] flex-col rounded-[14px] border p-5 shadow-2xl transition-colors sm:max-h-[calc(100dvh-2rem)] sm:p-6 animate-scaleIn"
             onClick={(e) => e.stopPropagation()}
             style={{
               backgroundColor: isDark ? hexToRgba(styleSettings.boardColor, Math.min(styleSettings.boardOpacity + 8, 94)) : hexToRgba(styleSettings.boardColor, 96),
@@ -2206,16 +2572,18 @@ function App() {
             }}
           >
             <div className="mb-4 flex shrink-0 items-center justify-between">
-              <h3 className={`text-[22px] font-semibold leading-none ${modalText}`}>Settings</h3>
+              <h3 className={`text-[22px] font-bold leading-none tracking-tight ${modalText}`}>Settings</h3>
               <button onClick={() => setIsSettingsOpen(false)} className={`grid h-8 w-8 place-items-center rounded-[8px] transition-colors ${isDark ? 'bg-white/10 text-white/70 hover:bg-white/15 hover:text-white' : 'bg-black/5 text-slate-500 hover:bg-black/10 hover:text-slate-900'}`}>
                 <X size={18} strokeWidth={2.4} />
               </button>
             </div>
-            <div className="mb-4 flex shrink-0 flex-wrap gap-2">
+            <div className="mb-4 flex shrink-0 flex-wrap gap-1.5">
               <SettingsTabButton id="general">General</SettingsTabButton>
               <SettingsTabButton id="theme">Theme</SettingsTabButton>
+              <SettingsTabButton id="background">Background</SettingsTabButton>
               <SettingsTabButton id="layout">Layout</SettingsTabButton>
               <SettingsTabButton id="accessibility">Accessibility</SettingsTabButton>
+              <SettingsTabButton id="customcss">Custom CSS</SettingsTabButton>
             </div>
 
             <div className="min-h-0 flex-1 overflow-y-auto pb-[max(1rem,env(safe-area-inset-bottom))] no-scrollbar">
@@ -2234,8 +2602,10 @@ function App() {
                 </div>
               )}
               {settingsTab === 'theme' && <ThemeStudio />}
+              {settingsTab === 'background' && <BackgroundStudio />}
               {settingsTab === 'layout' && <LayoutStudio />}
               {settingsTab === 'accessibility' && <AccessibilityStudio />}
+              {settingsTab === 'customcss' && <CustomCssStudio />}
             </div>
           </div>
         </div>
